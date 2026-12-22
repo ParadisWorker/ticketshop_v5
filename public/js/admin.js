@@ -374,7 +374,7 @@
   const PALETTE = ["tree", "sleigh", "🎅", "⛄", "🎁", "🔔", "⭐", "🕯️", "🍪", "❄️", "🎃", "🦇", "🐣", "🥚", "🎆", "🎉", "❤️", "🌷"];
   function tabDesigner(m) {
     const { esc } = PT, items = list("decor"), cur = items[pick];
-    m.innerHTML = `<div class="toolbar"><h3>Designer</h3><button class="btn primary" data-act="dz-save">💾 Speichern</button></div>
+    m.innerHTML = `<div id="dzFull"><div class="toolbar"><h3>Designer</h3><button class="btn secondary" data-act="admin-tab" data-v="overview">✕ Schließen</button><button class="btn primary" data-act="dz-save">💾 Speichern</button></div>
       <p class="muted">Element anklicken, dann in der Vorschau mit Maus oder Finger verschieben. Die Elemente bleiben beim Scrollen an ihrer Stelle.</p>
       <div class="promo-row">${PALETTE.map((e) => `<button class="btn secondary sm" data-act="dz-add" data-v="${e}">${e === "tree" ? "Tannenbaum" : e === "sleigh" ? "Schlitten" : e}</button>`).join("")}
         <input class="inp" id="dzText" maxlength="40" placeholder="Eigener Text"><button class="btn secondary sm" data-act="dz-add">+ Text</button></div>
@@ -382,7 +382,7 @@
         <select class="inp" id="dzAnim">${[["", "Ruhig"], ["float", "Schweben"], ["swing", "Pendeln"], ["pulse", "Pulsieren"]].map(([v, l]) => `<option value="${v}" ${cur.a === v ? "selected" : ""}>${l}</option>`).join("")}</select>
         <select class="inp" id="dzTheme"><option value="">Immer zeigen</option>${PT.THEMES.map((t) => `<option value="${t.key}" ${cur.t === t.key ? "selected" : ""}>Nur bei ${esc(t.name)}</option>`).join("")}</select>
         <button class="btn danger sm" data-act="dz-del">Entfernen</button></div>` : ""}
-      <div id="dzStage"><iframe src="/?designer" title="Vorschau" tabindex="-1"></iframe><div id="dzLayer"></div></div>`;
+      <div id="dzStage"><iframe src="/?designer" title="Vorschau" tabindex="-1"></iframe><div id="dzLayer"></div></div></div>`;
     const stage = $("#dzStage"), layer = $("#dzLayer"), k = stage.clientWidth / 1280;
     stage.querySelector("iframe").style.transform = `scale(${k})`;
     items.forEach((d, i) => {

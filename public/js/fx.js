@@ -63,7 +63,7 @@
     set("--navy", t && `color-mix(in srgb, ${t.color} 70%, #000)`);
     set("--navy2", t && t.color);
     set("--navy3", t && `color-mix(in srgb, ${t.color} 75%, ${t.accent})`);
-    if (t) { set("--accent", t.accent); document.querySelector("#heroPill").textContent = `${t.icon} ${t.greet}`; const wm = document.querySelector("#heroWm"); if (t.key === "xmas") wm.innerHTML = TREE; else wm.textContent = t.icon; }
+    if (t) { set("--accent", t.accent); document.querySelector("#heroPill").textContent = `${t.icon} ${t.greet}`; const wm = document.querySelector("#heroWm"); if (t.key === "xmas") wm.innerHTML = PT.ART.tree; else wm.textContent = t.icon; }
 
     // Rabatt-Hinweis mit Begründung
     let box = document.querySelector("#dealBox");
@@ -78,6 +78,7 @@
     document.querySelectorAll("body > .decor").forEach((e) => e.remove());
     if (!isPreview) parse("decor").filter((d) => !d.t || d.t === t?.key).forEach((d) => document.body.append(PT.decorNode(d)));
 
+    document.body.dataset.theme = t?.key || "";
     if (sig === shown) return;
     shown = sig;
     document.querySelectorAll(".fx").forEach((e) => e.remove());

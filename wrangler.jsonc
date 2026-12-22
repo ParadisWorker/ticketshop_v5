@@ -10,15 +10,11 @@
   "vars": {
     "NOREPLY_FROM": "Paradies Ticketshop <Paradis_shop_mail@proton.me>"
   },
-  "observability": {
-    "enabled": true,
-    "logs": { "enabled": true },
-    "traces": { "enabled": true }
-  },
+  "observability": { "enabled": true, "logs": { "enabled": true }, "traces": { "enabled": true } },
   "d1_databases": [
     {
       "binding": "paradis_db",
-      "database_name": "paradies-db",
+      "database_name": "ticketshop-db-neu",
       "database_id": "2575ef0e-48bb-480d-894b-f9da26a10e95",
       "migrations_dir": "./migrations"
     }

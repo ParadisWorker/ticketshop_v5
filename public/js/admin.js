@@ -107,7 +107,7 @@
           <button class="btn secondary sm" data-act="ev-edit" data-id="${esc(e.id)}">✏️ Bearbeiten</button>
           <button class="btn secondary sm" data-act="ev-toggle" data-id="${esc(e.id)}" data-active="${e.active ? 0 : 1}">${e.active ? "⏸ Pausieren" : "▶ Freigeben"}</button>
           <button class="btn secondary sm" data-act="ev-dup" data-id="${esc(e.id)}">⧉ Duplizieren</button>
-          ${e.sold ? `<button class="btn danger sm" data-act="ev-cancel" data-id="${esc(e.id)}">Event absagen</button>` : `<button class="btn danger sm" data-act="ev-del" data-id="${esc(e.id)}">Löschen</button>`}</div></div>`).join("") ||
+          ${e.sold ? `<button class="btn secondary sm" data-act="ev-cancel" data-id="${esc(e.id)}">Absagen</button>` : ""}<button class="btn danger sm" data-act="ev-del" data-id="${esc(e.id)}">Löschen</button></div></div>`).join("") ||
         `<div class="empty" style="grid-column:1/-1"><span class="big">🎟️</span>Noch keine Events. Lege dein erstes Event an!</div>`}</div>`;
   }
 
@@ -429,8 +429,11 @@
     "ev-toggle": async (d) => { await call("admin-toggle-event", { id: d.id, active: d.active === "1" }); await Promise.all([loadAdmin(), PT.loadShop(true)]); PT.toast("Status aktualisiert."); },
     "ev-del": async (d) => {
       const e = evById(d.id);
-      if (!(await PT.confirm({ title: "Event löschen?", text: `„${e.title}“ wird endgültig gelöscht.`, ok: "Löschen", danger: true }))) return;
-      try { await call("admin-delete-event", { id: d.id }); await Promise.all([loadAdmin(), PT.loadShop(true)]); PT.toast("Event gelöscht."); } catch (err) { PT.toast(err.message); }
+      const over = new Date(e.date) < new Date();
+      const ask = !over && e.sold > 0;
+      const r = await PT.ask({ title: "Event löschen?", text: over ? `„${e.title}“ ist vorbei und wird ohne E-Mails gelöscht.` : ask ? `„${e.title}“ hat ${e.sold} gebuchte Tickets. Sie werden storniert, online Bezahltes wird erstattet.` : `„${e.title}“ wird endgültig gelöscht.`, reason: ask, ok: "Löschen", danger: true });
+      if (!r) return;
+      try { await call("admin-delete-event", { id: d.id, reason: r.reason, notify: r.notify }); await Promise.all([loadAdmin(), PT.loadShop(true)]); PT.toast("Event gelöscht."); } catch (err) { PT.toast(err.message); }
     },
     "ed-cancel": () => { A.draft = null; renderTab(); },
     "ed-save": saveEvent,

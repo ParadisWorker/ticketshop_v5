@@ -4,7 +4,7 @@ import { HttpError, clip, readJson, rid, round2 } from "./util.ts";
 import { requireSession } from "./auth.ts";
 import { EVENT_COLUMNS, isValidSeat, normalizeDesign, normalizeSeatmap, parseEventRow } from "./model.ts";
 import { getSettings, saveSettings } from "./settings.ts";
-import { BOOKING_COLUMNS, cancelBooking, deleteBookings, excludeFromEvent } from "./cancel.ts";
+import { BOOKING_COLUMNS, cancelBooking, deleteBookings, excludeFromEvent, isOver } from "./cancel.ts";
 
 export function parseBookingRow(row: any) {
   let items: any[] = [];
@@ -132,11 +132,16 @@ export async function handleAdmin(env: Env, request: Request, action: string) {
 
     case "admin-delete-event": {
       const id = String(body.id || "");
-      const c: any = await db.prepare("SELECT COUNT(*) AS c FROM tickets WHERE event_id = ?").bind(id).first();
-      if (Number(c?.c) > 0) {
-        throw new HttpError(409, `Dieses Event hat ${c.c} gebuchte Tickets. Nutze „Event absagen“ (benachrichtigt alle Kunden) oder deaktiviere es.`);
+      const ev: any = await db.prepare("SELECT event_date FROM events WHERE id = ?").bind(id).first();
+      if (!ev) throw new HttpError(404, "Event nicht gefunden.");
+      // Kommendes Event: erst stornieren, erstatten und (falls gewünscht) informieren.
+      // Vergangenes Event: ohne Mail und Erstattung löschen, Buchungen bleiben als Verlauf erhalten.
+      if (!isOver(ev.event_date)) {
+        await db.prepare("UPDATE events SET active = 0 WHERE id = ?").bind(id).run();
+        const res = await db.prepare("SELECT DISTINCT lower(b.customer_email) AS email FROM bookings b JOIN tickets t ON t.booking_id = b.id WHERE t.event_id = ?").bind(id).all();
+        for (const r of (res.results || []) as any[]) await excludeFromEvent(env, id, r.email, clip(body.reason, 300), body.notify !== false);
       }
-      await db.prepare("DELETE FROM events WHERE id = ?").bind(id).run();
+      await db.batch([db.prepare("DELETE FROM tickets WHERE event_id = ?").bind(id), db.prepare("DELETE FROM events WHERE id = ?").bind(id)]);
       await cleanupImages(db);
       return { ok: true };
     }

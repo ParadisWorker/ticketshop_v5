@@ -11,6 +11,11 @@ export const BOOKING_COLUMNS =
 
 const parseItems = (row: any): any[] => { try { return JSON.parse(row.items_json || "[]"); } catch { return []; } };
 
+/** Event hat bereits begonnen */
+export const isOver = (date: string) => Boolean(date) && eventMs(date) < berlinNowMs();
+/** Alle Positionen vorbei: dann keine Mail mehr */
+const allOver = (items: any[]) => items.length > 0 && items.every((i) => isOver(i.date));
+
 /** Darf der Kunde diese Buchung noch selbst stornieren? */
 export function canCustomerCancel(s: Settings, row: any): boolean {
   if (row.status === "storniert" || s.cancelEnabled !== "1") return false;
@@ -44,7 +49,7 @@ export async function cancelBooking(env: Env, id: string, by: "kunde" | "admin",
     db.prepare("UPDATE bookings SET status = 'storniert', payment_status = CASE WHEN ? > 0 THEN 'erstattet' ELSE payment_status END, cancel_note = ? WHERE id = ?").bind(refundedCents, reason.slice(0, 300), id),
     db.prepare("DELETE FROM tickets WHERE booking_id = ?").bind(id)
   ]);
-  if (notify) {
+  if (notify && !allOver(parseItems(row))) {
     const s = await getSettings(db);
     await sendMail(env, { to: row.customer_email, ...cancelMail(s, { orderId: id, name: row.customer_name, items: parseItems(row), by, reason, refundedCents }) });
   }
@@ -54,7 +59,7 @@ export async function cancelBooking(env: Env, id: string, by: "kunde" | "admin",
 /** Entfernt einen Kunden aus einem Event (Tickets dieses Events werden entwertet) */
 export async function excludeFromEvent(env: Env, eventId: string, email: string, reason: string, notify = true) {
   const db = env.paradis_db;
-  const ev: any = await db.prepare("SELECT title FROM events WHERE id = ?").bind(eventId).first();
+  const ev: any = await db.prepare("SELECT title, event_date FROM events WHERE id = ?").bind(eventId).first();
   if (!ev) throw new HttpError(404, "Event nicht gefunden.");
   const res = await db.prepare(`SELECT ${BOOKING_COLUMNS} FROM bookings WHERE lower(customer_email) = ? AND status != 'storniert'`).bind(email.toLowerCase()).all();
   let refundedCents = 0, touched = 0, name = "";
@@ -76,7 +81,7 @@ export async function excludeFromEvent(env: Env, eventId: string, email: string,
     await db.batch(stmts);
   }
   if (!touched) throw new HttpError(404, "Für diese E-Mail gibt es keine aktive Buchung zu diesem Event.");
-  if (notify) {
+  if (notify && !isOver(ev.event_date)) {
     const s = await getSettings(db);
     await sendMail(env, { to: email, ...excludeMail(s, { name, eventTitle: ev.title, reason, refundedCents }) });
   }
@@ -86,17 +91,18 @@ export async function excludeFromEvent(env: Env, eventId: string, email: string,
 /** Löscht Buchungen (z. B. Kundendaten) endgültig; aktive werden vorher storniert/erstattet */
 export async function deleteBookings(env: Env, ids: string[], reason: string, notify: boolean) {
   const db = env.paradis_db;
-  let refundedCents = 0, name = "", email = "";
+  let refundedCents = 0, name = "", email = "", upcoming = false;
   for (const id of ids) {
     const row = await loadBooking(db, id);
     name = row.customer_name; email = row.customer_email;
+    if (row.status !== "storniert" && !allOver(parseItems(row))) upcoming = true;
     if (row.status !== "storniert") refundedCents += await maybeRefund(env, row, Number(row.total));
     await db.batch([
       db.prepare("DELETE FROM tickets WHERE booking_id = ?").bind(id),
       db.prepare("DELETE FROM bookings WHERE id = ?").bind(id)
     ]);
   }
-  if (notify && ids.length) {
+  if (notify && upcoming) {
     const s = await getSettings(db);
     await sendMail(env, { to: email, ...deleteMail(s, { name, count: ids.length, reason, refundedCents }) });
   }

@@ -97,7 +97,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ecard.l-poster .ecard-title { font-size: 1.6rem; text-shadow: 0 2px 14px rgba(0, 0, 0, .4); }
 /* Layout: Clean */
 .ecard.l-minimal .ecard-top { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); min-height: 230px; position: relative; }
-.ecard.l-minimal .ecard-top::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+.ecard.l-minimal .ecard-top::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--c1, var(--accent)), var(--c2, var(--accent))); }
 .ecard.l-minimal .echip { background: #f1f3f9; border-color: var(--line); color: var(--ink); }
 .ecard.l-minimal .echip.accent { background: var(--ca); color: #fff; border-color: var(--ca); }
 .ecard.l-minimal .ecard-sub { color: var(--muted); }
@@ -107,7 +107,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .einfo { display: flex; flex-direction: column; gap: 3px; font-size: .88rem; color: var(--muted); }
 .cap { display: grid; gap: 6px; font-size: .8rem; color: var(--muted); }
 .cap-bar { height: 7px; border-radius: 999px; background: #edf0f6; overflow: hidden; }
-.cap-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+.cap-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--c1, var(--accent)), var(--c2, var(--accent))); }
 .ecard-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; }
 .price b { font-size: 1.15rem; }
 .status { display: inline-block; font-size: .75rem; font-weight: 850; padding: 6px 10px; border-radius: 999px; background: var(--red-soft); color: #b9273b; }

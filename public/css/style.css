@@ -75,7 +75,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Eventkarte ---------- */
 .ecard { --c1: #182648; --c2: #304b82; --ca: #e43b4f; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
 .ecard:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(20, 35, 71, .13); }
-.ecard-top { position: relative; overflow: hidden; color: #fff; padding: 18px; min-height: 230px; display: flex; flex-direction: column; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.ecard-top { position: relative; overflow: hidden; color: #fff; padding: 18px; min-height: 230px; display: flex; flex-direction: column; background: linear-gradient(135deg, var(--c1, var(--accent)), var(--c2, var(--accent))); }
 .ecard-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; position: relative; z-index: 1; }
 .ecard-meta .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .echip { background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; padding: 4px 10px; }
@@ -345,3 +345,17 @@ body.maint .topbar .nav { display: none; }
   .pause-main { -webkit-mask: none; mask: none; border-radius: var(--r-xl) var(--r-xl) 0 0; }
   .pause-side { border-left: 0; border-top: 3px dashed rgba(255, 255, 255, .7); border-radius: 0 0 var(--r-xl) var(--r-xl); }
 }
+
+/* Feiertags-Designs */
+.themed .hero { min-height: 340px; box-shadow: 0 18px 50px color-mix(in srgb, var(--navy) 40%, transparent); }
+.themed .ecard { border-top: 5px solid var(--accent); }
+.fx { position: absolute; pointer-events: none; white-space: nowrap; line-height: 1; }
+.garland { top: 6px; left: 0; font-size: 17px; }
+.flake { top: -24px; color: #fff; opacity: .75; animation: fall linear infinite; }
+.flyer { bottom: 14px; left: 100%; font-size: clamp(26px, 5vw, 44px); animation: fly 14s linear infinite; }
+@keyframes fall { to { transform: translate(30px, 520px) rotate(200deg); } }
+@keyframes fly { 0% { left: 100%; transform: translateY(0); } 35% { transform: translateY(-22px); } 70%, 100% { left: -60%; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .flake, .flyer { display: none; } }
+.deal { background: var(--accent); color: #fff; font-weight: 800; padding: 13px 18px; border-radius: 12px; margin-bottom: 14px; border: 2px dashed rgba(255,255,255,.7); }
+.promo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.promo-row .inp { width: auto; max-width: 100%; }

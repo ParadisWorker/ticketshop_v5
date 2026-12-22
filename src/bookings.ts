@@ -3,6 +3,7 @@ import type { Env } from "./util.ts";
 import { HttpError, clip, isEmail, readJson, rid, round2 } from "./util.ts";
 import { EVENT_COLUMNS, blockCapacity, gaSeatId, isValidSeat, parseEventRow } from "./model.ts";
 import { getSession, rateLimit } from "./auth.ts";
+import { bestDiscount, isExpired } from "./promo.ts";
 import { getSettings } from "./settings.ts";
 import { createCheckout, type CheckoutLine } from "./stripe.ts";
 import { sendMail, bookingMail, mailConfigured } from "./mail.ts";
@@ -34,6 +35,8 @@ export async function handleBook(env: Env, request: Request, ip: string) {
   const req: any[] = Array.isArray(body.items) ? body.items : [];
   if (!req.length) throw new HttpError(400, "Dein Warenkorb ist leer.");
 
+  const settings = await getSettings(db);
+
   // Events laden
   const events = new Map<string, ReturnType<typeof parseEventRow>>();
   for (const id of new Set(req.map((i) => String(i?.eventId || "")))) {
@@ -50,6 +53,7 @@ export async function handleBook(env: Env, request: Request, ip: string) {
 
   for (const it of req) {
     const ev = events.get(String(it?.eventId || ""))!;
+    if (isExpired(ev.date, settings.hideAfterHours)) throw new HttpError(400, `„${ev.title}“ ist bereits vorbei.`);
     if (!ev.active) throw new HttpError(400, `„${ev.title}“ ist aktuell nicht buchbar.`);
     const block = ev.seatmap.blocks.find((b) => b.code === String(it?.block || ""));
     if (!block) throw new HttpError(400, "Ungültiger Bereich im Warenkorb.");
@@ -101,17 +105,18 @@ export async function handleBook(env: Env, request: Request, ip: string) {
   // Preise serverseitig berechnen
   const items = lines.map((l) => {
     const b = l.event.seatmap.blocks.find((x) => x.code === l.block)!;
+    const d = bestDiscount(settings.discounts, l.event.id);
+    const full = round2(l.event.price * b.mult);
     return {
       eventId: l.event.id, eventTitle: l.event.title, date: l.event.date, venue: l.event.venue,
-      block: l.block, blockName: b.name, seat: l.seat, seatLabel: seatLabel(l.seat),
-      price: round2(l.event.price * b.mult)
+      block: l.block, blockName: b.name, seat: l.seat, seatLabel: seatLabel(l.seat) + (d && full > 0 ? ` · −${d.percent} % ${d.reason}` : ""),
+      price: d ? round2(full * (1 - d.percent / 100)) : full
     };
   });
   const total = round2(items.reduce((s, i) => s + i.price, 0));
   const orderId = rid("PT-", 8);
 
   // Zahlungsart prüfen (Admin legt fest, was erlaubt ist)
-  const settings = await getSettings(db);
   const cashOk = settings.payCashEnabled === "1";
   const onlineOk = settings.payOnlineEnabled === "1" && Boolean(env.STRIPE_SECRET_KEY);
   let method = String(body.payment || "");

@@ -51,7 +51,7 @@
       return;
     }
     if (!A.data) { root.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`; if (!A.loading) loadAdmin(); return; }
-    const tabs = [["overview", "📊 Übersicht"], ["events", "🎟️ Events"], ["bookings", "🧾 Buchungen"], ["analysis", "👥 Auswertung"], ["settings", "⚙️ Shop-Einstellungen"]];
+    const tabs = [["overview", "📊 Übersicht"], ["events", "🎟️ Events"], ["bookings", "🧾 Buchungen"], ["analysis", "👥 Auswertung"], ["promo", "🎉 Aktionen & Designs"], ["settings", "⚙️ Shop-Einstellungen"]];
     root.innerHTML = `<div class="admin-layout"><aside class="admin-nav">
         ${tabs.map(([id, l]) => `<button class="${A.tab === id ? "active" : ""}" data-act="admin-tab" data-v="${id}">${l}</button>`).join("")}
         <div class="sep"></div><button data-act="admin-reload">↻ Aktualisieren</button><button data-act="admin-logout">Abmelden</button></aside>
@@ -71,7 +71,7 @@
   function renderTab() {
     const m = $("#adminMain");
     if (!m) return;
-    ({ overview: tabOverview, events: tabEvents, bookings: tabBookings, analysis: tabAnalysis, settings: tabSettings }[A.tab])(m);
+    ({ overview: tabOverview, events: tabEvents, bookings: tabBookings, analysis: tabAnalysis, promo: tabPromo, settings: tabSettings }[A.tab])(m);
   }
 
   /* ---------- Übersicht ---------- */
@@ -323,6 +323,51 @@
       <h3 style="margin:26px 0 12px">Kunden (${d.customerSummary.length})</h3>
       ${d.customerSummary.length ? `<div class="tbl-wrap"><table><thead><tr><th>Kunde</th><th>E-Mail</th><th>Events</th><th>Tickets</th><th>Summe</th><th></th></tr></thead><tbody>${d.customerSummary.map((c) => `<tr><td><b>${esc(c.customerName)}</b></td><td>${esc(c.customerEmail)}</td><td>${Object.entries(c.eventsBreakdown).map(([n, k]) => `${esc(n)}: <b>${k}×</b>`).join("<br>")}</td><td><b>${c.totalTickets}</b></td><td>${fmtEur(c.totalRevenue)}</td><td><button class="btn danger sm" data-act="cust-del" data-email="${esc(c.customerEmail)}">Daten löschen</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Noch keine Kunden.</div>`}`;
   }
+
+  /* ---------- Aktionen & Designs ---------- */
+  const list = (k) => { try { return JSON.parse(A.settings[k] || "[]"); } catch { return []; } };
+  const put = (k, v) => { A.settings[k] = JSON.stringify(v); };
+  const REASONS = [["Frühbucher", 15], ["Schüler & Studierende", 20], ["Weihnachtsaktion", 10], ["Gruppenaktion", 10], ["Restplätze", 25], ["Eigener Grund", 10]];
+  function tabPromo(m) {
+    const { esc } = PT, themes = list("themes"), ds = list("discounts");
+    const inp = (kind, id, f, v, type, extra = "") => `<input class="inp" type="${type}" data-p="${kind}" data-id="${id}" data-f="${f}" value="${esc(v ?? "")}" ${extra}>`;
+    const all = [...PT.THEMES, ...themes.filter((t) => t.custom)];
+    m.innerHTML = `<div class="toolbar"><h3>Aktionen & Designs</h3><button class="btn primary" data-act="promo-save">💾 Speichern</button></div>
+      <div class="panel"><div class="field"><label>Events ausblenden – Stunden nach Beginn (-1 = nie)</label>${inp("hide", "", "", A.settings.hideAfterHours, "number", 'min="-1"')}</div></div>
+      <div class="panel" style="margin-top:16px"><h4>Rabatte</h4><p class="muted">Gelten automatisch; bei mehreren zählt der höchste.</p>
+        <div class="promo-row">${REASONS.map(([r, p]) => `<button class="btn secondary sm" data-act="disc-add" data-v="${r}" data-n="${p}">+ ${r}</button>`).join("")}</div>
+        ${ds.map((d) => `<div class="promo-row">${inp("disc", d.id, "reason", d.reason, "text", 'maxlength="60" aria-label="Begründung"')}${inp("disc", d.id, "percent", d.percent, "number", 'min="1" max="100" aria-label="Prozent"')} %
+          <select class="inp" data-p="disc" data-id="${d.id}" data-f="eventId"><option value="">Alle Events</option>${A.data.events.map((e) => `<option value="${e.id}" ${d.eventId === e.id ? "selected" : ""}>${esc(e.title)}</option>`).join("")}</select>
+          von ${inp("disc", d.id, "from", d.from, "date")} bis ${inp("disc", d.id, "to", d.to, "date")}
+          <label><input type="checkbox" data-p="disc" data-id="${d.id}" data-f="on" ${d.on ? "checked" : ""}> aktiv</label><button class="btn secondary sm" data-act="disc-del" data-v="${d.id}">Löschen</button></div>`).join("")}</div>
+      <div class="panel" style="margin-top:16px"><h4>Feiertags-Designs</h4><p class="muted">Automatisch = rund um den Feiertag. Zeitraum = eigene Daten.</p>
+        ${all.map((t) => { const c = themes.find((x) => x.key === t.key) || {}, mode = c.mode || "auto";
+          return `<div class="promo-row"><b>${esc(t.icon)} ${esc(t.name)}</b><select class="inp" data-p="theme" data-id="${t.key}" data-f="mode">${[["auto", "Automatisch"], ["on", "Immer an"], ["range", "Zeitraum"], ["off", "Aus"]].filter(([v]) => !(t.custom && v === "auto")).map(([v, l]) => `<option value="${v}" ${mode === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+          von ${inp("theme", t.key, "from", c.from, "date")} bis ${inp("theme", t.key, "to", c.to, "date")}${t.custom ? `<button class="btn secondary sm" data-act="theme-del" data-v="${t.key}">Löschen</button>` : ""}</div>`; }).join("")}
+        <h4 style="margin-top:14px">Eigenes Design hinzufügen</h4><div class="promo-row"><input class="inp" id="nName" placeholder="Name, z. B. Sommerfest"><input class="inp" id="nIcon" placeholder="🌻" maxlength="4"><input type="color" id="nColor" value="#1f6f5c" aria-label="Farbe"><button class="btn secondary sm" data-act="theme-add">+ Hinzufügen</button></div></div>`;
+  }
+  document.addEventListener("change", (ev) => {
+    const el = ev.target, { p, id, f } = el.dataset || {};
+    if (!p) return;
+    if (p === "hide") { A.settings.hideAfterHours = el.value; return; }
+    const k = p === "disc" ? "discounts" : "themes", all = list(k);
+    let row = all.find((x) => (x.id || x.key) === id);
+    if (!row) { row = { key: id }; all.push(row); }
+    row[f] = el.type === "checkbox" ? el.checked : el.value;
+    put(k, all);
+  });
+  Object.assign(PT.actions, {
+    "disc-add": (d) => { put("discounts", [...list("discounts"), { id: "d" + Date.now(), reason: d.v, percent: Number(d.n), eventId: "", from: "", to: "", on: true }]); renderTab(); },
+    "disc-del": (d) => { put("discounts", list("discounts").filter((x) => x.id !== d.v)); renderTab(); },
+    "theme-add": () => { const name = $("#nName").value.trim(); if (!name) return PT.toast("Bitte gib einen Namen an."); put("themes", [...list("themes"), { key: "c" + Date.now(), custom: true, name, icon: $("#nIcon").value || "✨", color: $("#nColor").value, mode: "on" }]); renderTab(); },
+    "theme-del": (d) => { put("themes", list("themes").filter((x) => x.key !== d.v)); renderTab(); },
+    "promo-save": async () => {
+      const { hideAfterHours, themes, discounts } = A.settings;
+      const r = await call("admin-save-settings", { settings: { hideAfterHours, themes, discounts } });
+      PT.state.settings = r.settings; A.settings = prepSettings(r.settings); A.data.settings = r.settings;
+      PT.applySettings(); await PT.loadShop(true); renderTab(); PT.toast("Gespeichert ✓");
+    }
+  });
 
   /* ---------- Einstellungen ---------- */
   function tabSettings(m) {

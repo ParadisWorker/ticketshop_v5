@@ -4,6 +4,7 @@ import { HttpError, clientIp, clip, json, readJson } from "./util.ts";
 import { ensureSchema } from "./db.ts";
 import { EVENT_COLUMNS, parseEventRow } from "./model.ts";
 import { adminLogin, createSession, destroySession, getSession, rateLimit, requestLoginCode, requireSession, verifyLoginCode } from "./auth.ts";
+import { isExpired } from "./promo.ts";
 import { getSettings } from "./settings.ts";
 import { handleBook, handleStripeEvent, releaseExpired } from "./bookings.ts";
 import { BOOKING_COLUMNS, cancelBooking, canCustomerCancel } from "./cancel.ts";
@@ -48,7 +49,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       ]);
       const sold: Record<string, number> = {};
       for (const r of (cnt.results || []) as any[]) sold[r.event_id] = Number(r.c);
-      const events = settings.maintenanceEnabled === "1" ? [] : ((evRes.results || []) as any[]).map((r) => parseEventRow(r, sold[r.id] || 0));
+      const events = settings.maintenanceEnabled === "1" ? [] : ((evRes.results || []) as any[]).map((r) => parseEventRow(r, sold[r.id] || 0)).filter((e) => !isExpired(e.date, settings.hideAfterHours));
       return json({ ok: true, settings, events, groups: settings.maintenanceEnabled === "1" ? [] : grp.results || [], payment: { cash: settings.payCashEnabled === "1", online: settings.payOnlineEnabled === "1" && Boolean(env.STRIPE_SECRET_KEY) } });
     }
 

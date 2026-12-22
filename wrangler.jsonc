@@ -1,17 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ticketshop-rocco",
+  "name": "ticketschop-rocco-v2",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
   },
+  "vars": {
+    "NOREPLY_FROM": "Paradies Ticketshop <Paradis_shop_mail@proton.me>"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true },
+    "traces": { "enabled": true }
+  },
   "d1_databases": [
     {
       "binding": "paradis_db",
       "database_name": "paradies-db",
-      "database_id": "ff4a126c-076b-480f-97c9-306e13f3b940",
+      "database_id": "2575ef0e-48bb-480d-894b-f9da26a10e95",
       "migrations_dir": "./migrations"
     }
   ]

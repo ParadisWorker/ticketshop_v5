@@ -38,6 +38,8 @@
   const today = () => new Date(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }) + "T00:00");
 
   function activeTheme() {
+    const forced = PT.THEMES.find((t) => t.key === new URLSearchParams(location.search).get("theme"));
+    if (forced) return forced;
     const cfg = parse("themes"), now = today(), iso = now.toLocaleDateString("sv-SE");
     const all = [...PT.THEMES, ...cfg.filter((t) => t.custom).map((t) => ({ ...t, accent: t.color, greet: t.name, fall: t.icon, flyer: "🛷" + t.icon }))];
     const get = (t) => cfg.find((c) => c.key === t.key) || {};
@@ -63,7 +65,7 @@
     set("--navy", t && `color-mix(in srgb, ${t.color} 70%, #000)`);
     set("--navy2", t && t.color);
     set("--navy3", t && `color-mix(in srgb, ${t.color} 75%, ${t.accent})`);
-    if (t) { set("--accent", t.accent); document.querySelector("#heroPill").textContent = `${t.icon} ${t.greet}`; const wm = document.querySelector("#heroWm"); if (t.key === "xmas") wm.innerHTML = PT.ART.tree; else wm.textContent = t.icon; }
+    if (t) { set("--accent", t.accent); document.querySelector("#heroPill").textContent = `${t.icon} ${t.greet}`; const wm = document.querySelector("#heroWm"); const art = PT.ART[t.key === "xmas" ? "tree" : t.key]; if (art) wm.innerHTML = art; else wm.textContent = t.icon; }
 
     // Rabatt-Hinweis mit Begründung
     let box = document.querySelector("#dealBox");
@@ -90,7 +92,7 @@
     // Lichterkette über die ganze Breite, fest unter der Kopfzeile
     add(document.body, "lights", "<i></i>".repeat(48));
     add(hero, "hills");
-    add(hero, "flyer", t.flyer === SLEIGH ? SLEIGH : safe(t.flyer));
+    add(hero, "flyer", PT.FLY?.[t.key] || (t.flyer === SLEIGH ? SLEIGH : safe(t.flyer)));
     // Schnee bzw. Konfetti über die ganze Seite
     for (let i = 0; i < 34; i++) add(document.body, "flake", safe(t.fall), `left:${(i * 29.7) % 100}%;animation-duration:${9 + (i % 7) * 1.8}s;animation-delay:-${(i * 1.7) % 17}s;font-size:${11 + (i % 5) * 4}px`);
   }

@@ -51,7 +51,7 @@
       return;
     }
     if (!A.data) { root.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`; if (!A.loading) loadAdmin(); return; }
-    const tabs = [["overview", "📊 Übersicht"], ["events", "🎟️ Events"], ["bookings", "🧾 Buchungen"], ["analysis", "👥 Auswertung"], ["promo", "🎉 Aktionen & Designs"], ["designer", "🖌️ Designer"], ["settings", "⚙️ Shop-Einstellungen"]];
+    const tabs = [["overview", "📊 Übersicht"], ["events", "🎟️ Events"], ["bookings", "🧾 Buchungen"], ["analysis", "👥 Auswertung"], ["promo", "🎉 Aktionen & Designs"], ["designer", "🖌️ Designer"], ["gallery", "🖼️ Design-Galerie"], ["settings", "⚙️ Shop-Einstellungen"]];
     root.innerHTML = `<div class="admin-layout"><aside class="admin-nav">
         ${tabs.map(([id, l]) => `<button class="${A.tab === id ? "active" : ""}" data-act="admin-tab" data-v="${id}">${l}</button>`).join("")}
         <div class="sep"></div><button data-act="admin-reload">↻ Aktualisieren</button><button data-act="admin-logout">Abmelden</button></aside>
@@ -71,7 +71,7 @@
   function renderTab() {
     const m = $("#adminMain");
     if (!m) return;
-    ({ overview: tabOverview, events: tabEvents, bookings: tabBookings, analysis: tabAnalysis, promo: tabPromo, designer: tabDesigner, settings: tabSettings }[A.tab])(m);
+    ({ overview: tabOverview, events: tabEvents, bookings: tabBookings, analysis: tabAnalysis, promo: tabPromo, designer: tabDesigner, gallery: tabGallery, settings: tabSettings }[A.tab])(m);
   }
 
   /* ---------- Übersicht ---------- */
@@ -414,6 +414,28 @@
       const r = await call("admin-save-settings", { settings: { decor: A.settings.decor } });
       PT.state.settings = r.settings; A.settings = prepSettings(r.settings); A.data.settings = r.settings;
       PT.applySettings(); PT.toast("Design gespeichert ✓");
+    }
+  });
+
+  /* ---------- Design-Galerie ---------- */
+  let shownTheme = "xmas";
+  function tabGallery(m) {
+    const cfg = list("themes"), on = cfg.find((c) => c.mode === "on");
+    m.innerHTML = `<div id="dzFull"><div class="toolbar"><h3>Design-Galerie</h3><button class="btn secondary" data-act="admin-tab" data-v="overview">✕ Schließen</button></div>
+      <div class="promo-row">${PT.THEMES.map((t) => `<button class="btn sm ${t.key === shownTheme ? "primary" : "secondary"}" data-act="gal-show" data-v="${t.key}">${t.icon} ${PT.esc(t.name)}${on?.key === t.key ? " ✓" : ""}</button>`).join("")}</div>
+      <div class="promo-row"><button class="btn primary" data-act="gal-set" data-v="${shownTheme}">Dieses Design jetzt aktivieren</button><button class="btn secondary" data-act="gal-set" data-v="">Zurück zu Automatisch</button></div>
+      <div id="dzStage"><iframe src="/?theme=${shownTheme}" title="Vorschau"></iframe></div></div>`;
+    const stage = $("#dzStage");
+    stage.querySelector("iframe").style.transform = `scale(${stage.clientWidth / 1280})`;
+  }
+  Object.assign(PT.actions, {
+    "gal-show": (d) => { shownTheme = d.v; renderTab(); },
+    "gal-set": async (d) => {
+      const cfg = list("themes").map((c) => (c.mode === "on" ? { ...c, mode: c.custom ? "off" : "auto" } : c));
+      if (d.v) { const row = cfg.find((c) => c.key === d.v); if (row) row.mode = "on"; else cfg.push({ key: d.v, mode: "on" }); }
+      const r = await call("admin-save-settings", { settings: { themes: JSON.stringify(cfg) } });
+      PT.state.settings = r.settings; A.settings.themes = r.settings.themes; A.data.settings = r.settings;
+      PT.applySettings(); renderTab(); PT.toast(d.v ? "Design aktiviert ✓" : "Automatik ist wieder an ✓");
     }
   });
 

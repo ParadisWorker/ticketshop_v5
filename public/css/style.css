@@ -406,3 +406,7 @@ body[data-theme="xmas"] .flyer [fill="#a86f3d"], body[data-theme="xmas"] .flyer 
 @keyframes glow { to { filter: drop-shadow(0 4px 14px #ffcc33) brightness(1.25); } }
 @keyframes twinkle { to { opacity: .35; } }
 body[data-theme="xmas"] #eventsSection p { color: #dbe6f7; }
+/* Schneehügel nur an Weihnachten */
+body.themed:not([data-theme="xmas"]) .hills { display: none; }
+body.themed:not([data-theme="xmas"]) .hero-wm { bottom: 0; }
+body[data-theme="easter"] .hero .btn:not(.primary) { background: #12321b; }

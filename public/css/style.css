@@ -370,7 +370,7 @@ body.maint .topbar .nav { display: none; }
 .decor svg { --sw: 4em; width: var(--sw); }
 
 /* Designer-Elemente */
-.themed .hero-wm { opacity: .9; transform: none; bottom: 40px; line-height: 1; }
+.themed .hero-wm { opacity: .9; transform: none; bottom: 18px; line-height: 1; }
 .decor { position: fixed; z-index: 27; line-height: 1; white-space: nowrap; pointer-events: none; font-weight: 800; }
 .decor svg { display: block; }
 .decor.float { animation: float 3s ease-in-out infinite alternate; }

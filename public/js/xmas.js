@@ -5,7 +5,7 @@
   const P = (n) => n.toFixed(1);
   // Tanne aus vielen einzelnen Nadelzweigen (unten dunkel, oben Licht und Schnee)
   let needles = "";
-  for (let y = 34; y < 232; y += 3.2) {
+  for (let y = 34; y < 240; y += 3.2) {
     const tier = ((y - 34) % 33) / 33, w = (y - 30) * 0.4 * (0.7 + tier * 0.45);
     for (let i = 0; i < 16; i++) {
       const x = 100 + (r() * 2 - 1) * w, side = x < 100 ? -1 : 1;
@@ -17,9 +17,11 @@
   const ball = (x, y, g) => `<circle cx="${x}" cy="${y}" r="8" fill="url(#${g})"/><rect x="${x - 2}" y="${y - 11}" width="4" height="4" fill="#c9a24a"/>`;
   let bulbs = "";
   for (let i = 0; i < 38; i++) { const y = 55 + r() * 170, x = 100 + (r() * 2 - 1) * (y - 30) * 0.38; bulbs += `<circle cx="${P(x)}" cy="${P(y)}" r="7" fill="url(#gGlow)" class="twinkle" style="animation-delay:-${P(r() * 3)}s"/>`; }
-  PT.ART.tree = `<svg viewBox="0 0 200 260" width="1em" height="1.3em"><ellipse cx="100" cy="250" rx="80" ry="9" fill="#eef5ff"/><rect x="90" y="222" width="20" height="28" fill="#4a2c17"/>${needles}
+  const gift = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c}"/><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 3}h${w}" stroke="url(#gGold)" stroke-width="4"/>`;
+  PT.ART.tree = `<svg viewBox="0 0 200 260" width="1em" height="1.3em"><ellipse cx="100" cy="253" rx="92" ry="7" fill="#9fb4d0" opacity=".6"/><path d="M87 215h26l4 40h-34z" fill="#4a2c17"/>${needles}
     ${ball(78, 105, "gRed")}${ball(122, 130, "gGold")}${ball(70, 160, "gGold")}${ball(112, 182, "gRed")}${ball(52, 204, "gRed")}${ball(146, 206, "gGold")}${ball(98, 76, "gGold")}${bulbs}
-    <path d="M100 6l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2z" fill="url(#gGold)"/><circle cx="100" cy="30" r="24" fill="url(#gGlow)" opacity=".7"/></svg>`;
+    <path d="M100 6l7 16 17 2-13 11 4 17-15-9-15 9 4-17-13-11 17-2z" fill="url(#gGold)"/><circle cx="100" cy="30" r="24" fill="url(#gGlow)" opacity=".7"/>
+    ${gift(46, 232, 30, 24, "url(#gRed)")}${gift(120, 236, 36, 20, "#1f5fa8")}${gift(148, 242, 20, 16, "url(#gRed)")}<path d="M-6 262Q30 244 70 253T140 252T206 262Z" fill="#fff"/></svg>`;
 
   // Gemeinsame Farbverläufe für Baum und Schlitten
   const grad = (id, a, b) => `<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;

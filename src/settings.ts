@@ -31,6 +31,7 @@ export interface Settings {
   hideAfterHours: string;
   themes: string;
   discounts: string;
+  decor: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -62,7 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   privacyText: "",
   hideAfterHours: "24",
   themes: "[]",
-  discounts: "[]"
+  discounts: "[]",
+  decor: "[]"
 };
 
 export const ONLINE_METHODS = ["card", "paypal", "sepa_debit", "klarna", "link", "ideal", "bancontact", "eps", "p24", "twint", "amazon_pay", "revolut_pay"];
@@ -81,7 +83,7 @@ const LIMITS: Record<keyof Settings, number> = {
   accent: 7, noticeText: 400, footerText: 120, privacyUrl: 300, imprintUrl: 300, contactEmail: 120,
   payCashEnabled: 1, payOnlineEnabled: 1, payMethods: 200, cancelEnabled: 1, cancelHours: 4,
   maintenanceEnabled: 1, maintenanceTitle: 80, maintenanceText: 400, maintenanceUntil: 80,
-  contactPhone: 60, contactAddress: 300, contactHours: 200, imprintText: 8000, privacyText: 20000, hideAfterHours: 5, themes: 6000, discounts: 6000
+  contactPhone: 60, contactAddress: 300, contactHours: 200, imprintText: 8000, privacyText: 20000, hideAfterHours: 5, themes: 6000, discounts: 6000, decor: 8000
 };
 
 export async function saveSettings(db: D1Database, input: any): Promise<Settings> {
@@ -94,7 +96,7 @@ export async function saveSettings(db: D1Database, input: any): Promise<Settings
     if (key === "payCashEnabled" || key === "payOnlineEnabled" || key === "cancelEnabled" || key === "maintenanceEnabled") value = input[key] === true || input[key] === "1" ? "1" : "0";
     if (key === "cancelHours") value = String(Math.min(720, Math.max(0, Math.round(Number(value) || 0))));
     if (key === "hideAfterHours") value = value === "-1" ? "-1" : String(Math.min(8760, Math.max(0, Math.round(Number(value) || 0))));
-    if (key === "themes" || key === "discounts") { try { if (!Array.isArray(JSON.parse(value))) value = "[]"; } catch { continue; } }
+    if (key === "themes" || key === "discounts" || key === "decor") { try { if (!Array.isArray(JSON.parse(value))) value = "[]"; } catch { continue; } }
     if (key === "payMethods") {
       const list = value.split(",").map((x) => x.trim()).filter((x) => ONLINE_METHODS.includes(x));
       value = value === "auto" || !list.length ? "auto" : list.join(",");

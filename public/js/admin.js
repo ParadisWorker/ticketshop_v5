@@ -51,7 +51,7 @@
       return;
     }
     if (!A.data) { root.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`; if (!A.loading) loadAdmin(); return; }
-    const tabs = [["overview", "📊 Übersicht"], ["events", "🎟️ Events"], ["bookings", "🧾 Buchungen"], ["analysis", "👥 Auswertung"], ["promo", "🎉 Aktionen & Designs"], ["settings", "⚙️ Shop-Einstellungen"]];
+    const tabs = [["overview", "📊 Übersicht"], ["events", "🎟️ Events"], ["bookings", "🧾 Buchungen"], ["analysis", "👥 Auswertung"], ["promo", "🎉 Aktionen & Designs"], ["designer", "🖌️ Designer"], ["settings", "⚙️ Shop-Einstellungen"]];
     root.innerHTML = `<div class="admin-layout"><aside class="admin-nav">
         ${tabs.map(([id, l]) => `<button class="${A.tab === id ? "active" : ""}" data-act="admin-tab" data-v="${id}">${l}</button>`).join("")}
         <div class="sep"></div><button data-act="admin-reload">↻ Aktualisieren</button><button data-act="admin-logout">Abmelden</button></aside>
@@ -71,7 +71,7 @@
   function renderTab() {
     const m = $("#adminMain");
     if (!m) return;
-    ({ overview: tabOverview, events: tabEvents, bookings: tabBookings, analysis: tabAnalysis, promo: tabPromo, settings: tabSettings }[A.tab])(m);
+    ({ overview: tabOverview, events: tabEvents, bookings: tabBookings, analysis: tabAnalysis, promo: tabPromo, designer: tabDesigner, settings: tabSettings }[A.tab])(m);
   }
 
   /* ---------- Übersicht ---------- */
@@ -366,6 +366,54 @@
       const r = await call("admin-save-settings", { settings: { hideAfterHours, themes, discounts } });
       PT.state.settings = r.settings; A.settings = prepSettings(r.settings); A.data.settings = r.settings;
       PT.applySettings(); await PT.loadShop(true); renderTab(); PT.toast("Gespeichert ✓");
+    }
+  });
+
+  /* ---------- Designer ---------- */
+  let pick = -1;
+  const PALETTE = ["tree", "sleigh", "🎅", "⛄", "🎁", "🔔", "⭐", "🕯️", "🍪", "❄️", "🎃", "🦇", "🐣", "🥚", "🎆", "🎉", "❤️", "🌷"];
+  function tabDesigner(m) {
+    const { esc } = PT, items = list("decor"), cur = items[pick];
+    m.innerHTML = `<div class="toolbar"><h3>Designer</h3><button class="btn primary" data-act="dz-save">💾 Speichern</button></div>
+      <p class="muted">Element anklicken, dann in der Vorschau mit Maus oder Finger verschieben. Die Elemente bleiben beim Scrollen an ihrer Stelle.</p>
+      <div class="promo-row">${PALETTE.map((e) => `<button class="btn secondary sm" data-act="dz-add" data-v="${e}">${e === "tree" ? "Tannenbaum" : e === "sleigh" ? "Schlitten" : e}</button>`).join("")}
+        <input class="inp" id="dzText" maxlength="40" placeholder="Eigener Text"><button class="btn secondary sm" data-act="dz-add">+ Text</button></div>
+      ${cur ? `<div class="promo-row">Größe <input type="range" id="dzSize" min="1" max="40" value="${cur.s}">
+        <select class="inp" id="dzAnim">${[["", "Ruhig"], ["float", "Schweben"], ["swing", "Pendeln"], ["pulse", "Pulsieren"]].map(([v, l]) => `<option value="${v}" ${cur.a === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <select class="inp" id="dzTheme"><option value="">Immer zeigen</option>${PT.THEMES.map((t) => `<option value="${t.key}" ${cur.t === t.key ? "selected" : ""}>Nur bei ${esc(t.name)}</option>`).join("")}</select>
+        <button class="btn danger sm" data-act="dz-del">Entfernen</button></div>` : ""}
+      <div id="dzStage"><iframe src="/?designer" title="Vorschau" tabindex="-1"></iframe><div id="dzLayer"></div></div>`;
+    const stage = $("#dzStage"), layer = $("#dzLayer"), k = stage.clientWidth / 1280;
+    stage.querySelector("iframe").style.transform = `scale(${k})`;
+    items.forEach((d, i) => {
+      const n = PT.decorNode({ ...d, a: "" });
+      n.style.fontSize = `${(d.s / 100) * stage.clientWidth}px`;
+      if (i === pick) n.classList.add("picked");
+      n.onpointerdown = (ev) => {
+        ev.preventDefault(); n.setPointerCapture(ev.pointerId);
+        const box = layer.getBoundingClientRect(), r = n.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        const clamp = (v) => Math.round(Math.min(95, Math.max(0, v)) * 10) / 10;
+        n.onpointermove = (e) => { d.x = clamp((e.clientX - dx - box.left) / box.width * 100); d.y = clamp((e.clientY - dy - box.top) / box.height * 100); n.style.left = d.x + "%"; n.style.top = d.y + "%"; };
+        n.onpointerup = () => { n.onpointermove = null; pick = i; put("decor", items); renderTab(); };
+      };
+      layer.append(n);
+    });
+    const bind = (id, key) => { const el = $(id); if (el) el.onchange = () => { cur[key] = key === "s" ? Number(el.value) : el.value; put("decor", items); renderTab(); }; };
+    bind("#dzSize", "s"); bind("#dzAnim", "a"); bind("#dzTheme", "t");
+  }
+  Object.assign(PT.actions, {
+    "dz-add": (d) => {
+      const e = d.v || $("#dzText").value.trim(), items = list("decor");
+      if (!e) return PT.toast("Bitte gib einen Text ein.");
+      if (items.length >= 40) return PT.toast("Höchstens 40 Elemente.");
+      items.push({ e, x: 20 + (items.length % 6) * 10, y: 30 + (items.length % 4) * 12, s: e === "sleigh" ? 4 : d.v ? 6 : 3, a: "", t: "" });
+      pick = items.length - 1; put("decor", items); renderTab();
+    },
+    "dz-del": () => { const items = list("decor"); items.splice(pick, 1); pick = -1; put("decor", items); renderTab(); },
+    "dz-save": async () => {
+      const r = await call("admin-save-settings", { settings: { decor: A.settings.decor } });
+      PT.state.settings = r.settings; A.settings = prepSettings(r.settings); A.data.settings = r.settings;
+      PT.applySettings(); PT.toast("Design gespeichert ✓");
     }
   });
 
